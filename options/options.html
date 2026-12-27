@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShieldBlock — Filter Lists &amp; uBO Rules</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="page-header">
+      <div class="title-wrap">
+        <img src="../icons/icon-48.png" alt="" width="34" height="34" />
+        <div>
+          <h1>ShieldBlock Settings</h1>
+          <p class="subtitle">Ad &amp; Popup Blocker • Video Tools &amp; Downloader • uBlock Origin Compatible</p>
+        </div>
+      </div>
+      <div id="save-status" class="save-status" hidden>Saved</div>
+    </header>
+
+    <section class="card quick-guide">
+      <h2>Quick Guide for Video Controls &amp; Shortcuts</h2>
+      <div class="shortcut-pills">
+        <span><kbd>Space</kbd> / <kbd>K</kbd> Play &amp; Pause</span>
+        <span><kbd>←</kbd> / <kbd>→</kbd> Seek ±10s</span>
+        <span><kbd>Shift</kbd>+<kbd>←/→</kbd> Seek ±30s</span>
+        <span><kbd>M</kbd> Mute</span>
+        <span><kbd>F</kbd> Fullscreen</span>
+        <span>Hover top-right of video for <strong>Clean · PiP · Clip · Download</strong></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>uBlock Origin Compatible Filter Lists</h2>
+      <p class="hint">Compiled into native Chrome C++ declarativeNetRequest rulesets (0 JS overhead per request).</p>
+
+      <div class="list-toggles" style="margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #334155;">
+        <label class="toggle-item">
+          <input type="checkbox" id="opt-cosmetic-enabled" />
+          <span><strong>Parse and enforce cosmetic filters</strong> (hide/remove ad selectors)</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="opt-ignore-generic" />
+          <span><strong>Ignore generic cosmetic filters</strong> (faster rendering, domain-specific selectors only)</span>
+        </label>
+      </div>
+
+      <div class="list-toggles">
+        <label class="toggle-item">
+          <input type="checkbox" data-ruleset="surrogates" />
+          <span><strong>Anti-Adblock · Local Surrogate Stubs</strong> — redirects IMA3, AdSense, GA/GTM to local no-op stubs (Decentraleyes-style)</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" data-ruleset="privacy_params" />
+          <span><strong>Privacy · Strip Tracking URL Parameters</strong> — removes <code>utm_*</code>, <code>fbclid</code>, <code>gclid</code>, etc. in C++</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" data-ruleset="ubo_filters" />
+          <span><strong>Built-in · uBlock filters (5/5)</strong> — filters, badware, privacy, quick-fixes, unbreak <em class="hint" data-meta="ubo_filters"></em></span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" data-ruleset="easylist_ads" />
+          <span><strong>Ads · EasyList</strong> <em class="hint" data-meta="easylist_ads"></em></span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" data-ruleset="easyprivacy" />
+          <span><strong>Privacy · EasyPrivacy</strong> <em class="hint" data-meta="easyprivacy"></em></span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" data-ruleset="malware_urls" />
+          <span><strong>Malware · Online Malicious URL Blocklist</strong> (URLHaus) <em class="hint" data-meta="malware_urls"></em></span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" data-ruleset="peter_lowe" />
+          <span><strong>Multipurpose · Peter Lowe's Ad and tracking server list</strong> <em class="hint" data-meta="peter_lowe"></em></span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" data-ruleset="cookie_notices" />
+          <span><strong>Cookie notices · EasyList/uBO – Cookie Notices</strong> <em class="hint" data-meta="cookie_notices"></em></span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" data-ruleset="social_widgets" />
+          <span><strong>Social widgets · EasyList – Social Widgets</strong> <em class="hint" data-meta="social_widgets"></em></span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" data-ruleset="annoyances" />
+          <span><strong>Annoyances · uBO Annoyances &amp; Overlays</strong> <em class="hint" data-meta="annoyances"></em></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Import External uBO Filter List (.txt or URL)</h2>
+      <p class="hint">Subscribe to or import any uBlock Origin / EasyList / Hosts file. Compiled directly into MV3 dynamic rules.</p>
+      <div class="row">
+        <input id="list-url-input" type="url" placeholder="https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/annoyances-popups.txt" />
+        <button id="fetch-list-btn" class="btn btn-primary" type="button">Fetch &amp; Add</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <input id="list-file-input" type="file" accept=".txt,text/plain" />
+      </div>
+      <ul id="imported-lists" class="item-list"></ul>
+    </section>
+
+    <section class="card">
+      <h2>My Filters (uBlock Origin Syntax)</h2>
+      <p class="hint">
+        Supports <code>||domain.com^</code>, <code>@@||allow.com^</code>, <code>$script,3p,domain=a.com</code>,
+        <code>||pop.com^$popup</code>, <code>##.ad-class</code>, <code>site.com##.banner</code>,
+        <code>site.com##.banner:remove()</code>, and <code>site.com#@#.ad</code>.
+      </p>
+      <textarea id="custom-filters" rows="10" spellcheck="false"></textarea>
+      <div class="row space-between" style="margin-top:8px;">
+        <span id="parse-summary" class="hint"></span>
+        <button id="save-filters-btn" class="btn btn-primary" type="button">Apply &amp; Save Filters</button>
+      </div>
+    </section>
+
+    <section class="card grid-2">
+      <div>
+        <h2>Behavior</h2>
+        <div class="pref-row">
+          <label for="opt-popup-mode">Default Popup Blocker</label>
+          <select id="opt-popup-mode">
+            <option value="off">Off</option>
+            <option value="balanced">Balanced (Recommended)</option>
+            <option value="strict">Strict</option>
+          </select>
+        </div>
+        <div class="pref-row">
+          <label for="opt-remove-mode">Selector Action</label>
+          <select id="opt-remove-mode">
+            <option value="remove">Hide + Remove from DOM</option>
+            <option value="hide">CSS Hide Only (Fastest)</option>
+          </select>
+        </div>
+        <div class="pref-row">
+          <label for="opt-hls-quality">Preferred HLS Download Quality</label>
+          <select id="opt-hls-quality">
+            <option value="best">Best (Highest)</option>
+            <option value="1080">1080p</option>
+            <option value="720">720p (Balanced)</option>
+            <option value="480">480p (Smaller)</option>
+            <option value="360">360p (Smallest)</option>
+            <option value="audio-m4a">Audio Only (.m4a Lossless)</option>
+          </select>
+        </div>
+        <div class="pref-row">
+          <label for="opt-viewport-render">Viewport-Only HTML Render</label>
+          <select id="opt-viewport-render">
+            <option value="off">Off</option>
+            <option value="css">Smart CSS (content-visibility)</option>
+            <option value="dom">Strict DOM Defer (Static pages)</option>
+          </select>
+        </div>
+        <label class="toggle-item">
+          <input type="checkbox" id="opt-lazy-media" />
+          <span>Lazy Load Offscreen Images &amp; Videos</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="opt-yt-skip" />
+          <span>Auto-Skip YouTube Ads (mutes &amp; skips video/overlay ads on YouTube)</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="opt-video-guard" />
+          <span>Automatic Video Click-Ad Guard</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="opt-force-controls" />
+          <span>Force Native Video Controls (clears nodownload / no-PiP)</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="opt-default-mute" />
+          <span>Mute Videos by Default on Load</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="opt-auto-clean-embeds" />
+          <span>Auto Clean Player on 3rd-Party Video Embeds (skips YouTube/Vimeo/Netflix)</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="opt-video-tools" />
+          <span>Show Floating PiP &amp; Download Bar on Videos</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="opt-toast" />
+          <span>Show "Popup blocked — Allow once" toast</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="opt-learn-trackers" />
+          <span>Auto-Learn Cross-Site Trackers (blocks unknown 3rd-party trackers seen on 3+ sites)</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="opt-reject-cookies" />
+          <span>Auto-Reject Cookie Banners (clicks "Reject All" on CMP popups &amp; unlocks scrolling)</span>
+        </label>
+      </div>
+
+      <div>
+        <h2>Paused / Allowlisted Sites</h2>
+        <div class="row">
+          <input id="allowlist-input" type="text" placeholder="example.com" />
+          <button id="add-allowlist-btn" class="btn" type="button">Add</button>
+        </div>
+        <ul id="allowlist-items" class="item-list"></ul>
+
+        <div class="row space-between" style="margin-top:14px;">
+          <h2 style="margin:0;">Auto-Learned Trackers</h2>
+          <button id="clear-learned-btn" class="btn" type="button" style="padding:3px 9px;font-size:11px;">Clear All</button>
+        </div>
+        <p class="hint">Click × to trust/unblock a domain if a site needs it.</p>
+        <ul id="learned-trackers-list" class="item-list"></ul>
+      </div>
+    </section>
+
+    <section class="card row space-between">
+      <span class="hint">Backup or restore all settings and uBO rules as JSON.</span>
+      <div class="row">
+        <button id="export-btn" class="btn" type="button">Export JSON</button>
+        <button id="import-json-btn" class="btn" type="button">Import JSON</button>
+        <input id="import-json-file" type="file" accept=".json,application/json" hidden />
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,328 @@
+[
+  {
+    "id": 1,
+    "priority": 4,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "utm_cid",
+              "fbclid",
+              "gclid",
+              "gclsrc",
+              "dclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "rb_clickid",
+              "s_kwcid",
+              "mc_cid",
+              "mc_eid",
+              "igshid",
+              "igsh",
+              "_hsenc",
+              "_hsmi",
+              "mkt_tok",
+              "vero_id",
+              "s_cid",
+              "wickedid",
+              "oly_enc_id",
+              "oly_anon_id"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?",
+      "resourceTypes": ["main_frame", "sub_frame"]
+    }
+  },
+  {
+    "id": 2,
+    "priority": 4,
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "resourceTypes": ["ping"]
+    }
+  },
+  {
+    "id": 3,
+    "priority": 4,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": ["si", "pp", "feature"]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?",
+      "requestDomains": ["youtube.com", "youtu.be"],
+      "resourceTypes": ["main_frame", "sub_frame"]
+    }
+  },
+  {
+    "id": 4,
+    "priority": 4,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "pd_rd_w",
+              "pd_rd_r",
+              "pd_rd_wg",
+              "pf_rd_p",
+              "pf_rd_r",
+              "pf_rd_s",
+              "pf_rd_t",
+              "pf_rd_i",
+              "pf_rd_m",
+              "ref_",
+              "sprefix",
+              "dib",
+              "dib_tag",
+              "crid",
+              "qid",
+              "sr",
+              "psc",
+              "linkCode",
+              "linkId",
+              "ascsubtag",
+              "content-id"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?",
+      "requestDomains": [
+        "amazon.com",
+        "amazon.co.uk",
+        "amazon.de",
+        "amazon.fr",
+        "amazon.co.jp",
+        "amazon.ca",
+        "amazon.in",
+        "amazon.com.au",
+        "amazon.sg"
+      ],
+      "resourceTypes": ["main_frame", "sub_frame"]
+    }
+  },
+  {
+    "id": 5,
+    "priority": 4,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": ["s", "t", "ref_src", "ref_url", "cn", "reflog"]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?",
+      "requestDomains": ["x.com", "twitter.com"],
+      "resourceTypes": ["main_frame", "sub_frame"]
+    }
+  },
+  {
+    "id": 6,
+    "priority": 4,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "share_id",
+              "rdt",
+              "correlation_id",
+              "ref_campaign",
+              "ref_source",
+              "ref"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?",
+      "requestDomains": ["reddit.com"],
+      "resourceTypes": ["main_frame", "sub_frame"]
+    }
+  },
+  {
+    "id": 7,
+    "priority": 4,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": ["si", "pt", "nd", "dlsi"]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?",
+      "requestDomains": ["spotify.com"],
+      "resourceTypes": ["main_frame", "sub_frame"]
+    }
+  },
+  {
+    "id": 8,
+    "priority": 4,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "trk",
+              "trkInfo",
+              "lipi",
+              "licu",
+              "midToken",
+              "midSig",
+              "originalSubdomain",
+              "trackingId",
+              "refId"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?",
+      "requestDomains": ["linkedin.com"],
+      "resourceTypes": ["main_frame", "sub_frame"]
+    }
+  },
+  {
+    "id": 9,
+    "priority": 4,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "is_from_webapp",
+              "sender_device",
+              "sender_web_id",
+              "is_copy_url",
+              "_r",
+              "_t",
+              "checksum",
+              "sec_uid",
+              "share_app_id",
+              "share_item_id",
+              "share_link_id"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?",
+      "requestDomains": ["tiktok.com"],
+      "resourceTypes": ["main_frame", "sub_frame"]
+    }
+  },
+  {
+    "id": 10,
+    "priority": 4,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "_trksid",
+              "_trkparms",
+              "amdata",
+              "mkevt",
+              "mkcid",
+              "mkrid",
+              "campid",
+              "customid",
+              "toolid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?",
+      "requestDomains": ["ebay.com", "ebay.co.uk", "ebay.de"],
+      "resourceTypes": ["main_frame", "sub_frame"]
+    }
+  },
+  {
+    "id": 11,
+    "priority": 4,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "spm",
+              "scm",
+              "scm_id",
+              "scm-url",
+              "pvid",
+              "algo_pvid",
+              "algo_exp_id",
+              "aff_fcid",
+              "aff_fsk",
+              "aff_platform",
+              "sk",
+              "xptdk",
+              "sp_atk",
+              "publish_id",
+              "extraParams"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?",
+      "requestDomains": [
+        "aliexpress.com",
+        "aliexpress.us",
+        "shopee.com",
+        "shopee.co.id",
+        "shopee.sg",
+        "shopee.com.my",
+        "shopee.co.th",
+        "shopee.vn",
+        "shopee.ph"
+      ],
+      "resourceTypes": ["main_frame", "sub_frame"]
+    }
+  }
+]

@@ -1,0 +1,50 @@
+{
+  "ubo_filters": {
+    "networkRules": 4894,
+    "popupRules": 12,
+    "cosmeticRules": 1638,
+    "enabledByDefault": true
+  },
+  "easylist_ads": {
+    "networkRules": 9500,
+    "popupRules": 800,
+    "cosmeticRules": 24380,
+    "enabledByDefault": true
+  },
+  "easyprivacy": {
+    "networkRules": 7500,
+    "popupRules": 0,
+    "cosmeticRules": 2,
+    "enabledByDefault": true
+  },
+  "malware_urls": {
+    "networkRules": 3500,
+    "popupRules": 0,
+    "cosmeticRules": 0,
+    "enabledByDefault": true
+  },
+  "peter_lowe": {
+    "networkRules": 3571,
+    "popupRules": 0,
+    "cosmeticRules": 0,
+    "enabledByDefault": true
+  },
+  "cookie_notices": {
+    "networkRules": 61,
+    "popupRules": 0,
+    "cosmeticRules": 107,
+    "enabledByDefault": false
+  },
+  "social_widgets": {
+    "networkRules": 666,
+    "popupRules": 0,
+    "cosmeticRules": 13244,
+    "enabledByDefault": false
+  },
+  "annoyances": {
+    "networkRules": 157,
+    "popupRules": 0,
+    "cosmeticRules": 464,
+    "enabledByDefault": false
+  }
+}

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ShieldBlock — Local Verification Test Page</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 800px; margin: 24px auto; padding: 0 16px; background: #0f172a; color: #f1f5f9; }
+    section { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    h2 { margin-top: 0; font-size: 16px; color: #93c5fd; }
+    .ad-banner, .adsbygoogle, .promo-box { background: #7f1d1d; border: 2px dashed #f87171; padding: 14px; margin: 8px 0; border-radius: 6px; }
+    button { background: #2563eb; color: #fff; border: none; border-radius: 6px; padding: 8px 12px; cursor: pointer; margin: 4px 6px 4px 0; }
+    .video-wrap { position: relative; width: 480px; height: 270px; background: #000; border-radius: 8px; overflow: hidden; }
+    video { width: 100%; height: 100%; display: block; }
+    /* Simulated streaming-site invisible click-hijack overlay over the video */
+    .fake-video-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 99999;
+      background: rgba(0, 0, 0, 0);
+      cursor: pointer;
+    }
+    #log { background: #020617; padding: 10px; border-radius: 6px; font-family: monospace; font-size: 12px; min-height: 60px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>ShieldBlock Verification Fixture</h1>
+
+  <section>
+    <h2>1. Cosmetic Selector Removal</h2>
+    <div class="adsbygoogle">Simulated .adsbygoogle (should auto-remove immediately)</div>
+    <div class="ad-banner">Simulated .ad-banner (should auto-remove immediately)</div>
+    <div id="dynamic-slot"></div>
+    <div class="promo-box">Custom .promo-box (use Element Picker or Quick Selector to remove!)</div>
+  </section>
+
+  <section>
+    <h2>2. Popup &amp; Popunder Event Blocker</h2>
+    <button id="btn-popads">Trigger window.open('https://popads.net/ad')</button>
+    <button id="btn-cross">Trigger Cross-Origin window.open('https://example.com')</button>
+    <button id="btn-synth">Trigger Synthetic Off-DOM &lt;a target="_blank"&gt;.click()</button>
+    <a href="https://example.com" target="_blank" style="color:#60a5fa;margin-left:8px;">Legitimate Visible Link</a>
+  </section>
+
+  <section>
+    <h2>3. Video Click-Ad Hijack Protection</h2>
+    <p style="font-size:12px;color:#94a3b8;">
+      This video has BOTH an invisible z-index:99999 overlay AND a click listener that tries to open a popup instead of playing.
+      Clicking the video should block the ad and toggle normal video play/pause!
+    </p>
+    <div class="video-wrap">
+      <video id="demo-video" controls muted playsinline poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='270'%3E%3Crect width='480' height='270' fill='%23111827'/%3E%3Ctext x='240' y='140' fill='%2393c5fd' font-size='20' text-anchor='middle' font-family='sans-serif'%3EDemo Video Player%3C/text%3E%3C/svg%3E"></video>
+      <a class="fake-video-overlay" href="https://popads.net/video-hijack" target="_blank" aria-label="Ad overlay"></a>
+    </div>
+  </section>
+
+  <section>
+    <h2>Event Log</h2>
+    <div id="log">Ready.</div>
+  </section>
+
+  <section id="below-fold-feed" style="margin-top: 900px;">
+    <h2>4. Below-the-Fold Lazy Media &amp; Viewport Rendering</h2>
+    <p style="font-size:12px;color:#94a3b8;">
+      Scroll down to verify below-the-fold articles defer rendering (Smart CSS <code>content-visibility: auto</code>
+      or Strict DOM placeholders) and offscreen images/video receive <code>loading="lazy"</code>.
+    </p>
+    <div id="feed-cards"></div>
+    <article style="min-height: 280px; padding: 16px; background: #0f172a; border-radius: 8px; margin-top: 16px;">
+      <h3>Below-the-Fold Video</h3>
+      <video controls width="480" height="270" preload="metadata" poster="https://example.com/poster.jpg">
+        <source src="https://example.com/sample-1080p.mp4" type="video/mp4" label="1080p" />
+        <source src="https://example.com/sample-720p.mp4" type="video/mp4" label="720p" />
+      </video>
+    </article>
+  </section>
+
+  <script>
+    const logEl = document.getElementById('log');
+    const log = (msg) => { logEl.textContent += '\n' + msg; };
+
+    // Inject delayed dynamic ad after 1.2s to verify MutationObserver
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'ad-banner';
+      el.textContent = 'Delayed dynamic .ad-banner (should auto-remove)';
+      document.getElementById('dynamic-slot').appendChild(el);
+      log('Injected delayed .ad-banner');
+    }, 1200);
+
+    document.getElementById('btn-popads').addEventListener('click', () => {
+      window.open('https://popads.net/ad', '_blank');
+      log('Called window.open(popads.net)');
+    });
+
+    document.getElementById('btn-cross').addEventListener('click', () => {
+      window.open('https://example.com', '_blank');
+      log('Called cross-origin window.open(example.com)');
+    });
+
+    document.getElementById('btn-synth').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = 'https://popcash.net/popunder';
+      a.target = '_blank';
+      a.click();
+      log('Triggered synthetic off-DOM <a target="_blank">.click()');
+    });
+
+    document.getElementById('demo-video').addEventListener('click', () => {
+      window.open('https://exoclick.com/video-ad', '_blank');
+      log('Video click listener attempted popup ad');
+    });
+
+    // Populate 8 tall offscreen article cards with images for lazy-load & viewport render testing
+    const feedCards = document.getElementById('feed-cards');
+    for (let i = 1; i <= 8; i++) {
+      const card = document.createElement('article');
+      card.style.cssText = 'min-height:220px;padding:14px;margin-top:14px;background:#0f172a;border:1px solid #334155;border-radius:8px;';
+      card.innerHTML = `<h3>Offscreen Card #${i}</h3><p>Heavy article content below the fold.</p><img src="https://picsum.photos/seed/sb${i}/400/180" width="400" height="180" alt="Card ${i}" />`;
+      feedCards.appendChild(card);
+    }
+  </script>
+</body>
+</html>

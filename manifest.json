@@ -1,0 +1,151 @@
+{
+  "manifest_version": 3,
+  "name": "ShieldBlock — Fast uBO Ad, Popup & Video Blocker",
+  "version": "1.0.0",
+  "description": "Lightweight MV3 ad blocker compatible with uBlock Origin rules. Blocks network ads, popup events, video click-ads, and removes ads by CSS selector.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "ShieldBlock",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "options_page": "options/options.html",
+  "permissions": [
+    "declarativeNetRequest",
+    "storage",
+    "tabs",
+    "scripting",
+    "webNavigation",
+    "downloads",
+    "offscreen",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js",
+    "type": "module"
+  },
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "surrogates",
+        "enabled": true,
+        "path": "rules/surrogates.json"
+      },
+      {
+        "id": "privacy_params",
+        "enabled": true,
+        "path": "rules/privacy-params.json"
+      },
+      {
+        "id": "ubo_filters",
+        "enabled": true,
+        "path": "rules/ubo-filters.json"
+      },
+      {
+        "id": "easylist_ads",
+        "enabled": true,
+        "path": "rules/easylist-ads.json"
+      },
+      {
+        "id": "easyprivacy",
+        "enabled": true,
+        "path": "rules/easyprivacy.json"
+      },
+      {
+        "id": "malware_urls",
+        "enabled": true,
+        "path": "rules/malware-urls.json"
+      },
+      {
+        "id": "peter_lowe",
+        "enabled": true,
+        "path": "rules/peter-lowe.json"
+      },
+      {
+        "id": "cookie_notices",
+        "enabled": false,
+        "path": "rules/cookie-notices.json"
+      },
+      {
+        "id": "social_widgets",
+        "enabled": false,
+        "path": "rules/social-widgets.json"
+      },
+      {
+        "id": "annoyances",
+        "enabled": false,
+        "path": "rules/annoyances.json"
+      }
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/popup-blocker-main.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "rules/ubo-cosmetic.js",
+        "content/hls-downloader.js",
+        "content/video-enhancer.js",
+        "content/ad-remover.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "ISOLATED"
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/perf-optimizer.js"
+      ],
+      "run_at": "document_end",
+      "all_frames": false,
+      "world": "ISOLATED"
+    },
+    {
+      "matches": [
+        "*://*.youtube.com/*"
+      ],
+      "js": [
+        "content/youtube-ad-skipper.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false,
+      "world": "ISOLATED"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "stubs/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
+}

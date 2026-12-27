@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShieldBlock</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <img src="../icons/icon-48.png" alt="" width="26" height="26" />
+      <div>
+        <h1>ShieldBlock</h1>
+        <div id="site-host" class="host">Loading...</div>
+      </div>
+    </div>
+    <label class="switch" title="Turn ShieldBlock on or off globally">
+      <input type="checkbox" id="master-toggle" />
+      <span class="slider"></span>
+    </label>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button id="tab-shield" class="tab-btn active" type="button" role="tab" aria-selected="true">Shield</button>
+    <button id="tab-downloads" class="tab-btn" type="button" role="tab" aria-selected="false">
+      Downloads <span id="dl-count-badge" class="tab-badge" hidden>0</span>
+    </button>
+  </nav>
+
+  <!-- SHIELD TAB -->
+  <div id="panel-shield">
+    <section class="site-card" id="site-bar">
+      <div class="site-status-wrap">
+        <span id="site-status" class="status-pill active">Protected</span>
+        <span id="perf-summary" class="mini-note" hidden></span>
+      </div>
+      <button id="pause-site-btn" class="btn btn-sm btn-ghost" type="button">Pause on site</button>
+    </section>
+
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-popups">0</div>
+        <div class="stat-label">Popups</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-video">0</div>
+        <div class="stat-label">Video Ads</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-elements">0</div>
+        <div class="stat-label">Hidden Ads</div>
+      </div>
+    </section>
+
+    <section class="quick-actions">
+      <button id="pick-btn" class="action-tile primary" type="button">
+        <span class="tile-title">Hide an Ad</span>
+        <span class="tile-desc">Click any element to remove it</span>
+      </button>
+      <button id="restore-video-btn" class="action-tile accent" type="button">
+        <span class="tile-title">Clean Video</span>
+        <span class="tile-desc">Strip click-ads &amp; fix player</span>
+      </button>
+    </section>
+    <div id="action-feedback" class="feedback" hidden></div>
+
+    <section class="card">
+      <div class="control-row">
+        <div>
+          <label for="popup-mode">Popup Blocker</label>
+          <div class="row-hint">Stops ad tabs &amp; popunders</div>
+        </div>
+        <select id="popup-mode">
+          <option value="off">Off</option>
+          <option value="balanced">Balanced</option>
+          <option value="strict">Strict</option>
+        </select>
+      </div>
+
+      <div class="control-row">
+        <div>
+          <label for="video-tools">Video Controls &amp; Bar</label>
+          <div class="row-hint">PiP, Clip, Download, Seek preview</div>
+        </div>
+        <label class="switch sm">
+          <input type="checkbox" id="video-tools" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="control-row">
+        <div>
+          <label for="default-mute">Mute Videos on Load</label>
+          <div class="row-hint">Prevents sudden loud autoplay</div>
+        </div>
+        <label class="switch sm">
+          <input type="checkbox" id="default-mute" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <details class="accordion">
+      <summary>More Video &amp; Speed Options</summary>
+      <div class="accordion-body">
+        <div class="control-row">
+          <label for="yt-ad-skip">Auto-Skip YouTube Ads</label>
+          <label class="switch sm">
+            <input type="checkbox" id="yt-ad-skip" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="control-row">
+          <label for="reject-cookies">Auto-Reject Cookie Banners</label>
+          <label class="switch sm">
+            <input type="checkbox" id="reject-cookies" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="control-row">
+          <label for="video-guard">Block Video Click-Ads</label>
+          <label class="switch sm">
+            <input type="checkbox" id="video-guard" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="control-row">
+          <label for="force-controls">Force Native Video Controls</label>
+          <label class="switch sm">
+            <input type="checkbox" id="force-controls" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="control-row">
+          <label for="auto-clean-embeds">Auto Clean 3rd-Party Embeds</label>
+          <label class="switch sm">
+            <input type="checkbox" id="auto-clean-embeds" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="control-row">
+          <label for="lazy-media">Lazy Load Images &amp; Videos</label>
+          <label class="switch sm">
+            <input type="checkbox" id="lazy-media" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="control-row">
+          <label for="viewport-render">Offscreen HTML Render</label>
+          <select id="viewport-render">
+            <option value="off">Off</option>
+            <option value="css">Smart CSS (Fast)</option>
+            <option value="dom">Strict DOM Defer</option>
+          </select>
+        </div>
+      </div>
+    </details>
+
+    <details class="accordion">
+      <summary>Custom Ad Rule for This Site</summary>
+      <div class="accordion-body">
+        <div class="row-hint" style="margin-bottom:6px;">Paste a CSS selector (<code>.ad-box</code>) or uBlock rule (<code>||ads.site.com^</code>)</div>
+        <div class="input-row">
+          <input id="rule-input" type="text" placeholder=".ad-box or ||ads.site.com^" />
+          <button id="add-rule-btn" class="btn btn-sm btn-primary" type="button">Add</button>
+        </div>
+        <ul id="site-rules-list" class="rules-list"></ul>
+      </div>
+    </details>
+  </div>
+
+  <!-- DOWNLOADS TAB -->
+  <div id="panel-downloads" hidden>
+    <section class="card dl-toolbar">
+      <div class="input-row">
+        <input id="dl-url-input" type="url" placeholder="Paste .m3u8 or .mp4 video link..." />
+        <button id="dl-start-url-btn" class="btn btn-sm btn-primary" type="button">Start</button>
+      </div>
+
+      <div class="control-row" style="margin-top:8px;">
+        <label for="dl-quality">Video Quality</label>
+        <select id="dl-quality">
+          <option value="best">Best (Highest)</option>
+          <option value="1080">1080p</option>
+          <option value="720">720p (Balanced)</option>
+          <option value="480">480p (Smaller)</option>
+          <option value="360">360p (Smallest)</option>
+          <option value="audio-m4a">Audio Only (.m4a Lossless)</option>
+        </select>
+      </div>
+
+      <div class="clip-row">
+        <label>Clip Range</label>
+        <input id="dl-start-time" type="text" placeholder="0:00" title="Start time (mm:ss or seconds)" />
+        <span class="dash">–</span>
+        <input id="dl-end-time" type="text" placeholder="Full" title="End time (mm:ss or seconds)" />
+        <button id="dl-clear-range-btn" class="btn btn-sm btn-ghost" type="button" title="Reset to full video">Full</button>
+      </div>
+
+      <div class="dl-subbar">
+        <div class="dl-actions">
+          <button id="dl-pause-all-btn" class="btn btn-sm btn-warn" type="button">Pause All</button>
+          <button id="dl-resume-all-btn" class="btn btn-sm btn-primary" type="button">Resume All</button>
+        </div>
+        <button id="dl-clear-done-btn" class="link-btn" type="button">Clear Done</button>
+      </div>
+    </section>
+
+    <div id="dl-list" class="dl-list"></div>
+  </div>
+
+  <footer class="footer">
+    <span class="badge-hint">Keys: Space · ←/→ ±10s · M · F</span>
+    <button id="open-options-btn" class="link-btn" type="button">All Settings →</button>
+  </footer>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
