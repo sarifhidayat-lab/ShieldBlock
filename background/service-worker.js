@@ -186,7 +186,7 @@ async function closeOffscreenDocumentIfOpen() {
   } catch {}
 }
 
-// --- On-Demand Portable yt-dlp Bridge (connects only during active downloads) ---
+// --- On-Demand Rust Native Host Bridge (connects only during active downloads) ---
 const NATIVE_HOST_NAME = 'com.shieldblock.ytdlp';
 let nativePort = null;
 const activeNativeTasks = new Map();
@@ -209,9 +209,9 @@ function ensureNativePort() {
       upsertDownloadItem({
         id: msg.taskId,
         status: 'downloading',
-        progress: msg.progress || 0,
+        progress: Math.max(0, Math.min(100, Math.round(Number(msg.progress) || 0))),
         speedMBps: msg.speedMBps || 0,
-        detail: msg.detail || 'yt-dlp (10x)'
+        detail: msg.detail || 'Rust native host (10x)'
       });
     } else if (msg.type === 'DONE') {
       activeNativeTasks.delete(msg.taskId);
@@ -222,7 +222,7 @@ function ensureNativePort() {
         speedMBps: 0,
         filename: msg.filename || undefined,
         filePath: msg.filePath || '',
-        detail: 'Saved via yt-dlp'
+        detail: 'Saved via Rust native host'
       });
       disconnectNativeIfIdle();
     } else if (msg.type === 'ERROR') {
@@ -231,7 +231,7 @@ function ensureNativePort() {
         id: msg.taskId,
         status: 'error',
         speedMBps: 0,
-        detail: msg.error || 'yt-dlp failed'
+        detail: msg.error || 'Rust native host failed'
       });
       disconnectNativeIfIdle();
     } else if (msg.type === 'CANCELLED') {
@@ -248,7 +248,7 @@ function ensureNativePort() {
         id: taskId,
         status: 'error',
         speedMBps: 0,
-        detail: errMsg.includes('not found') ? 'Run native-host/install-host.ps1 first' : errMsg
+        detail: errMsg.includes('not found') ? 'Install & register yt-native-host (see YouTube Setup)' : errMsg
       });
     }
     activeNativeTasks.clear();
@@ -278,6 +278,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || typeof message !== 'object') return false;
   if (message.target === 'offscreen') return false;
 
+  if (message.type === 'BG_NATIVE_PING') {
+    (async () => {
+      sendResponse(await probeNativeHost());
+    })();
+    return true;
+  }
+
   if (message.type === 'BG_NATIVE_YTDLP_START') {
     (async () => {
       try {
@@ -305,16 +312,24 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           status: 'downloading',
           progress: 0,
           speedMBps: 0,
-          detail: 'Starting yt-dlp...',
+          detail: 'Starting Rust native host...',
           createdAt: Date.now()
         });
 
         activeNativeTasks.set(taskId, { url: message.url, quality, startTime, endTime, filename });
         const port = ensureNativePort();
-        port.postMessage({ type: 'START', taskId, url: message.url, quality, startTime, endTime });
+        // Collect YouTube cookies from the open browser (age-gate / login support).
+        let cookies = [];
+        try {
+          const cookieResults = await chrome.cookies.getAll({ url: 'https://www.youtube.com' });
+          cookies = cookieResults
+            .filter((c) => c.domain && c.domain.includes('youtube.com'))
+            .map((c) => ({ name: c.name, value: c.value }));
+        } catch (e) { /* cookies not available */ }
+        port.postMessage({ type: 'START', taskId, url: message.url, quality, startTime, endTime, cookies });
         sendResponse({ ok: true, taskId });
       } catch (err) {
-        sendResponse({ ok: false, error: err?.message || 'Native yt-dlp failed' });
+        sendResponse({ ok: false, error: err?.message || 'Native yt-dlp host failed' });
       }
     })();
     return true;

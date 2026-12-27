@@ -186,9 +186,10 @@ test('perf optimizer and video enhancement defaults and manifest wiring are conf
   assert.equal(perfEntry.run_at, 'document_end');
   assert.ok(manifest.permissions.includes('downloads'), 'downloads permission required for video download');
   assert.ok(manifest.permissions.includes('offscreen'), 'offscreen permission required for background HLS worker');
-  assert.ok(manifest.permissions.includes('nativeMessaging'), 'nativeMessaging permission required for yt-dlp bridge');
+  assert.ok(manifest.permissions.includes('nativeMessaging'), 'nativeMessaging permission required for the Rust native host');
+  assert.ok(manifest.permissions.includes('cookies'), 'cookies permission required for age-gate login');
   assert.ok(fs.existsSync(path.join(ROOT, 'offscreen/hls-worker.js')));
-  assert.ok(fs.existsSync(path.join(ROOT, 'native-host/shieldblock-ytdlp-host.mjs')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'native-host/com.shieldblock.ytdlp.json')));
   assert.equal(DEFAULT_SETTINGS.lazyLoadMedia, true);
   assert.equal(DEFAULT_SETTINGS.viewportRenderMode, 'css');
   assert.equal(DEFAULT_SETTINGS.forceVideoControls, true);

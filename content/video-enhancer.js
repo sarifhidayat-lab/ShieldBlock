@@ -1034,39 +1034,70 @@
     }
   }
 
+  function isYoutubeShortsVideo(video, isYoutubePlayer) {
+    if (!isYoutubePlayer) return false;
+    if (/^\/shorts(?:\/|$)/i.test(location.pathname)) return true;
+    return Boolean(video.closest?.('ytd-shorts, ytd-reel-video-renderer, #shorts-player, .shorts-player'));
+  }
+
+  function applyToolBarLayout(host, wrapEl, video, isYoutubePlayer) {
+    const isShorts = isYoutubeShortsVideo(video, isYoutubePlayer);
+    const rect = video.getBoundingClientRect();
+    const isNarrow = isShorts || (rect.width > 0 && rect.width < 520);
+
+    if (isShorts) {
+      // YouTube Shorts has top Play/Volume/Menu controls (~48-56px) and a narrow 9:16 frame.
+      host.style.cssText = 'position:absolute;top:56px;left:8px;right:8px;z-index:2147483646;pointer-events:none;';
+    } else if (isYoutubePlayer) {
+      host.style.cssText = 'position:absolute;top:10px;left:12px;right:56px;z-index:2147483646;pointer-events:none;';
+    } else {
+      host.style.cssText = 'position:absolute;top:8px;left:8px;right:8px;z-index:2147483646;pointer-events:none;';
+    }
+
+    if (wrapEl) {
+      wrapEl.classList.toggle('compact', isNarrow);
+      wrapEl.classList.toggle('shorts', isShorts);
+    }
+  }
+
   function attachVideoToolBar(video) {
     if (!getSettings().showVideoTools || !video.parentElement) return;
     const rect = video.getBoundingClientRect();
     if (rect.width < 180 || rect.height < 120) return;
 
-    const existing = videoToolHosts.get(video);
-    if (existing && existing.isConnected) return;
-
     const playerRoot = video.closest?.('.html5-video-player, .video-js, .plyr, .jwplayer, media-player');
-    const parent = playerRoot || video.parentElement;
-    if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
-
     const isYoutubePlayer = Boolean(playerRoot && playerRoot.classList.contains('html5-video-player')) ||
       SB.isDomainMatch(SB.HOSTNAME, 'youtube.com') || SB.isDomainMatch(SB.HOSTNAME, 'youtube-nocookie.com');
 
+    const existing = videoToolHosts.get(video);
+    if (existing && existing.isConnected) {
+      applyToolBarLayout(existing, existing.shadowRoot?.getElementById('wrap'), video, isYoutubePlayer);
+      return;
+    }
+
+    const parent = playerRoot || video.parentElement;
+    if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
+
     const host = document.createElement('div');
     host.dataset.sbVideoTools = '1';
-    host.style.cssText = isYoutubePlayer
-      ? 'position:absolute;top:10px;right:56px;z-index:2147483646;pointer-events:auto;'
-      : 'position:absolute;top:8px;right:8px;z-index:2147483646;pointer-events:auto;';
     for (const ev of ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'click', 'dblclick']) {
       host.addEventListener(ev, (e) => e.stopPropagation());
     }
     const shadow = host.attachShadow({ mode: 'open' });
     shadow.innerHTML = `
       <style>
-        .wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+        .wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; pointer-events: none; max-width: 100%; }
+        .wrap.shorts { align-items: center; }
         .bar {
-          display: flex; align-items: center; gap: 4px;
+          display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px;
+          max-width: 100%; box-sizing: border-box; pointer-events: auto;
           background: rgba(15, 23, 42, 0.84); border: 1px solid rgba(148, 163, 184, 0.35);
           border-radius: 7px; padding: 3px 5px; opacity: 0.32; transition: opacity 0.15s ease;
           font: 11px/1.2 system-ui, -apple-system, sans-serif; backdrop-filter: blur(4px);
         }
+        .wrap.shorts .bar { justify-content: center; }
+        .wrap.compact .bar { gap: 3px; padding: 3px 4px; }
+        .wrap.compact button, .wrap.compact select { padding: 2px 5px; font-size: 10px; }
         .wrap:hover .bar, .wrap:focus-within .bar, .wrap.open .bar { opacity: 1; }
         button, select {
           background: #1e293b; color: #f8fafc; border: 1px solid #475569;
@@ -1080,7 +1111,8 @@
         button.active { background: #0d9488; border-color: #14b8a6; }
         .msg { color: #fde68a; font-size: 10px; padding: 0 4px; max-width: 140px; }
         .clip-panel {
-          display: flex; align-items: center; gap: 4px;
+          display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+          max-width: 100%; box-sizing: border-box; pointer-events: auto;
           background: rgba(15, 23, 42, 0.94); border: 1px solid rgba(148, 163, 184, 0.4);
           border-radius: 7px; padding: 5px 6px; font: 11px/1.2 system-ui, -apple-system, sans-serif;
           color: #e2e8f0; backdrop-filter: blur(4px);
@@ -1124,6 +1156,7 @@
     `;
 
     const wrapEl = shadow.getElementById('wrap');
+    applyToolBarLayout(host, wrapEl, video, isYoutubePlayer);
     const back10Btn = shadow.getElementById('back10-btn');
     const fwd10Btn = shadow.getElementById('fwd10-btn');
     const cleanBtn = shadow.getElementById('clean-btn');
@@ -1368,7 +1401,7 @@
       const selectedQuality = qualSel.value || getSettings().preferredHlsQuality || 'best';
       const wantAudioM4a = selectedQuality === 'audio-m4a';
 
-      // Fast-path for YouTube via Portable Native yt-dlp Bridge (10x fragments, .m4a, 1080p/4K + Clip In-Out)
+      // Fast-path for YouTube via the Rust native host (10x fragments, .m4a, 1080p/4K + Clip In-Out)
       if (SB.isDomainMatch(SB.HOSTNAME, 'youtube.com') || SB.isDomainMatch(SB.HOSTNAME, 'youtu.be')) {
         let nativeErr = '';
         try {
@@ -1383,7 +1416,7 @@
             endTime: clipOutInput.value.trim()
           });
           if (nativeRes && nativeRes.ok) {
-            flashMsg(wantAudioM4a ? 'Downloading .m4a via yt-dlp (10x)...' : 'Downloading via yt-dlp (10x)...');
+            flashMsg(wantAudioM4a ? 'Downloading .m4a via Rust native host...' : 'Downloading via Rust native host...');
             return;
           }
           nativeErr = nativeRes?.error || `No response from SW (${JSON.stringify(nativeRes)})`;
@@ -1402,7 +1435,7 @@
           detail: nativeErr,
           createdAt: Date.now()
         });
-        flashMsg(`yt-dlp error: ${nativeErr}`);
+        flashMsg(`Rust native host error: ${nativeErr}`);
         return;
       }
 

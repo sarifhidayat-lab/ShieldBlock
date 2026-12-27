@@ -104,36 +104,25 @@ Chrome extensions cannot bundle or auto-run native `.exe` binaries for security 
 For **fast 10× parallel YouTube `.m4a` audio & `.mp4` video downloads** (including Clip `In`–`Out` trimming), follow this one-time 30-second setup (Windows, macOS, or Linux):
 
 ### Prerequisites
-- **Node.js** ([nodejs.org](https://nodejs.org/)) — runs the lightweight local bridge script.
-- **`yt-dlp`** — installed automatically by the setup script below (via `pip` / `brew`).
+- **Rust** (stable toolchain) — builds the native host binary from [yt-dpl-lite-rs](https://github.com/sarifhidayat-lab/yt-dpl-lite-rs).
 - **FFmpeg** *(optional, recommended)* — needed for merging 1080p/4K video+audio into `.mp4` and trimming Clip ranges (`winget install Gyan.FFmpeg` on Windows, `brew install ffmpeg` on macOS, `sudo apt install ffmpeg` on Ubuntu/Debian).
 
 ### One-Time Install
-1. Open `chrome://extensions`, enable **Developer mode**, and copy **ShieldBlock's 32-character Extension ID**.
-2. Run the installer for your OS:
-
-**Windows (PowerShell):**
-```powershell
-powershell -ExecutionPolicy Bypass -File "native-host\install-host.ps1" -ExtensionId <YOUR_32_CHAR_EXTENSION_ID>
-```
-
-**macOS & Linux (Terminal):**
+1. Build the Rust native host (from your `yt-dpl-lite-rs` folder):
 ```bash
-chmod +x native-host/install-host.sh native-host/uninstall-host.sh
-./native-host/install-host.sh <YOUR_32_CHAR_EXTENSION_ID>
+cargo build --release
 ```
+This produces `yt-native-host.exe` (Windows) in `target\release\`.
 
-3. Reload **ShieldBlock** in `chrome://extensions` and refresh YouTube. Clicking **Download** on any YouTube video now saves directly to your `Downloads` folder via **`yt-dlp 10x`** (supports Chrome, Chromium, Brave, and Edge).
+2. Register the native messaging manifest (`scripts/install-host.ps1` on Windows or `scripts/install-host.sh` on macOS/Linux) pointing to `target/release/yt-native-host`.
 
-### Keep `yt-dlp` Up to Date
-If YouTube changes its stream format in the future, update `yt-dlp` with one command:
-```bash
-pip install --upgrade yt-dlp   # or: brew upgrade yt-dlp
-```
+3. Reload **ShieldBlock** in `chrome://extensions` and refresh YouTube. Clicking **Download** on any YouTube video now saves directly to your `Downloads` folder via the Rust native host (supports Chrome, Chromium, Brave, and Edge).
+
+### Login / Age-Gate
+The extension collects your YouTube cookies from the open browser (via the new `cookies` permission) and passes them to the Rust host in the `START` message, so age-gated videos can be downloaded.
 
 ### Uninstall Native Bridge
-- **Windows**: `powershell -ExecutionPolicy Bypass -File "native-host\uninstall-host.ps1"`
-- **macOS / Linux**: `./native-host/uninstall-host.sh`
+- Remove the manifest entry `com.shieldblock.ytdlp` from `chrome://extensions` → `nativeHost` (or delete the registry entries under `HKCU\Software\Google\Chrome\NativeMessagingHosts`).
 
 ---
 
@@ -148,12 +137,7 @@ ad-blocker-extension/
 │   ├── hls-worker.html           # On-demand offscreen document (closed when idle)
 │   └── hls-worker.js             # 10x parallel HLS downloader, AES-128 decryptor, seekable MP4/M4A remuxer
 ├── native-host/
-│   ├── shieldblock-ytdlp-host.mjs # Cross-platform Node.js Chrome Native Messaging bridge for yt-dlp
-│   ├── shieldblock-ytdlp-host.cmd # Windows launcher for Chrome Native Messaging
-│   ├── install-host.ps1          # One-time Windows installer (installs yt-dlp & registers BOM-free manifest)
-│   ├── uninstall-host.ps1        # Cleanly removes Windows Native Messaging registry entries & manifest
-│   ├── install-host.sh           # One-time macOS & Linux installer (Chrome, Chromium, Brave, Edge)
-│   └── uninstall-host.sh         # Cleanly removes macOS & Linux Native Messaging manifests
+│   └── com.shieldblock.ytdlp.json # Local native messaging manifest pointing to yt-native-host
 ├── content/
 │   ├── popup-blocker-main.js     # MAIN-world popup/popunder guard, video click guard, media URL sniffer
 │   ├── hls-downloader.js         # Shared isolated-world helpers, HLS preview support, MediaRecorder fallback

@@ -1,9 +1,9 @@
 {
     "name":  "com.shieldblock.ytdlp",
-    "description":  "ShieldBlock portable yt-dlp downloader bridge",
-    "path":  "C:\\Users\\Sarif\\.gemini\\antigravity\\scratch\\ad-blocker-extension\\native-host\\shieldblock-ytdlp-host.cmd",
+    "description":  "ShieldBlock native yt-dlp port (Rust) downloader host",
+    "path":  "C:\\code\\yt-dpl-lite-rs\\target\\release\\yt-native-host.exe",
     "type":  "stdio",
     "allowed_origins":  [
-                            "chrome-extension://jjidhgemmolcpdkmhdfihbdjgjehkjig/"
+                            "chrome-extension://ebofpdikdakfpcjlppdineohbefanfja/"
                         ]
 }

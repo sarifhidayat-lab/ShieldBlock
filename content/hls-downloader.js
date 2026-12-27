@@ -816,7 +816,7 @@
           task.completed++;
           const elapsedSec = Math.max(0.1, (performance.now() - startedAt) / 1000);
           task.speedMBps = (sessionBytes / (1024 * 1024)) / elapsedSec;
-          task.progress = Math.round((task.completed / task.segments.length) * 100);
+          task.progress = Math.max(0, Math.min(100, Math.round((task.completed / Math.max(1, task.segments.length)) * 100)));
           if (task.onProgress) task.onProgress(task.progress, task.speedMBps);
           syncMeta(false);
         }

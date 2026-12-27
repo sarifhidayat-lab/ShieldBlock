@@ -35,6 +35,25 @@ const exportBtn = document.getElementById('export-btn');
 const importJsonBtn = document.getElementById('import-json-btn');
 const importJsonFile = document.getElementById('import-json-file');
 
+// --- Page Tabs & YouTube Native Host Setup ---
+const tabSettingsBtn = document.getElementById('tab-settings');
+const tabYtSetupBtn = document.getElementById('tab-yt-setup');
+const panelSettings = document.getElementById('panel-settings');
+const panelYtSetup = document.getElementById('panel-yt-setup');
+const ytHostPill = document.getElementById('yt-host-pill');
+const ytHostDetail = document.getElementById('yt-host-detail');
+const ytPingBtn = document.getElementById('yt-ping-btn');
+const ytExtIdInput = document.getElementById('yt-ext-id');
+const ytCopyIdBtn = document.getElementById('yt-copy-id-btn');
+const ytPrereqHint = document.getElementById('yt-prereq-hint');
+const ytBuildCmdEl = document.getElementById('yt-build-cmd');
+const ytRegCmdEl = document.getElementById('yt-reg-cmd');
+const ytManifestJsonEl = document.getElementById('yt-manifest-json');
+const ytCopyBuildBtn = document.getElementById('yt-copy-build-btn');
+const ytCopyRegBtn = document.getElementById('yt-copy-reg-btn');
+const ytCopyManifestBtn = document.getElementById('yt-copy-manifest-btn');
+const osTabBtns = [...document.querySelectorAll('.os-tab')];
+
 let settings = { ...DEFAULT_SETTINGS };
 let statusTimer = null;
 
@@ -391,5 +410,132 @@ importJsonFile.addEventListener('change', async () => {
   }
   importJsonFile.value = '';
 });
+
+// --- YouTube Setup Tab Logic ---
+const extId = (typeof chrome !== 'undefined' && chrome.runtime?.id) || '<YOUR_32_CHAR_EXTENSION_ID>';
+let currentOs = /Mac/i.test(navigator.platform || navigator.userAgent)
+  ? 'mac'
+  : (/Linux/i.test(navigator.platform || navigator.userAgent) ? 'linux' : 'win');
+
+async function copyText(text, btn) {
+  try {
+    await navigator.clipboard.writeText(text);
+    const orig = btn.textContent;
+    btn.textContent = 'Copied ✓';
+    setTimeout(() => { btn.textContent = orig; }, 1400);
+  } catch {
+    flashStatus('Copy failed');
+  }
+}
+
+function renderYtSetupForOs(os) {
+  currentOs = os;
+  for (const b of osTabBtns) b.classList.toggle('active', b.dataset.os === os);
+  if (ytExtIdInput) ytExtIdInput.value = extId;
+
+  const hostPath = os === 'win'
+    ? 'C:\\path\\to\\yt-dpl-lite-rs\\target\\release\\yt-native-host.exe'
+    : '/usr/local/bin/yt-native-host';
+
+  const manifestObj = {
+    name: 'com.shieldblock.ytdlp',
+    description: 'ShieldBlock Rust native host for fast YouTube downloads',
+    path: hostPath,
+    type: 'stdio',
+    allowed_origins: [`chrome-extension://${extId}/`]
+  };
+  const manifestJson = JSON.stringify(manifestObj, null, 2);
+
+  if (ytManifestJsonEl) ytManifestJsonEl.textContent = manifestJson;
+
+  if (os === 'win') {
+    ytPrereqHint.innerHTML = 'Prerequisites: <strong>Rust</strong> (<code>cargo build --release</code>) + optional <strong>FFmpeg</strong> (<code>winget install Gyan.FFmpeg</code> for 1080p MP4 merge &amp; Clip ranges).';
+    ytBuildCmdEl.textContent = 'git clone https://github.com/sarifhidayat-lab/yt-dpl-lite-rs\ncd yt-dpl-lite-rs\ncargo build --release';
+    ytRegCmdEl.textContent = `powershell -ExecutionPolicy Bypass -File scripts\\install-host.ps1 -ExtensionId ${extId}`;
+  } else if (os === 'mac') {
+    ytPrereqHint.innerHTML = 'Prerequisites: <strong>Rust</strong> (<code>cargo build --release</code>) + optional <strong>FFmpeg</strong> (<code>brew install ffmpeg</code> for 1080p MP4 merge &amp; Clip ranges).';
+    ytBuildCmdEl.textContent = 'cd yt-dpl-lite-rs\ncargo build --release\nsudo cp target/release/yt-native-host /usr/local/bin/yt-native-host\nchmod +x /usr/local/bin/yt-native-host';
+    ytRegCmdEl.textContent = [
+      'for d in "$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts" "$HOME/Library/Application Support/Microsoft Edge/NativeMessagingHosts"; do',
+      '  mkdir -p "$d"',
+      '  cat > "$d/com.shieldblock.ytdlp.json" <<\'EOF\'',
+      manifestJson,
+      'EOF',
+      'done'
+    ].join('\n');
+  } else {
+    ytPrereqHint.innerHTML = 'Prerequisites: <strong>Rust</strong> (<code>cargo build --release</code>) + optional <strong>FFmpeg</strong> (<code>sudo apt install ffmpeg</code> for 1080p MP4 merge &amp; Clip ranges).';
+    ytBuildCmdEl.textContent = 'cd yt-dpl-lite-rs\ncargo build --release\nsudo cp target/release/yt-native-host /usr/local/bin/yt-native-host\nchmod +x /usr/local/bin/yt-native-host';
+    ytRegCmdEl.textContent = [
+      'for d in "$HOME/.config/google-chrome/NativeMessagingHosts" "$HOME/.config/chromium/NativeMessagingHosts" "$HOME/.config/microsoft-edge/NativeMessagingHosts"; do',
+      '  mkdir -p "$d"',
+      '  cat > "$d/com.shieldblock.ytdlp.json" <<\'EOF\'',
+      manifestJson,
+      'EOF',
+      'done'
+    ].join('\n');
+  }
+}
+
+async function checkNativeHostStatus() {
+  if (!ytHostPill || !ytHostDetail) return;
+  ytHostPill.className = 'status-pill pending';
+  ytHostPill.textContent = 'Checking...';
+  ytHostDetail.textContent = 'Pinging com.shieldblock.ytdlp...';
+  try {
+    const res = await chrome.runtime.sendMessage({ type: 'BG_NATIVE_PING' });
+    if (res && res.ok) {
+      ytHostPill.className = 'status-pill ok';
+      ytHostPill.textContent = 'Connected ✓';
+      const ver = res.version || res.ytdlp || 'ready';
+      ytHostDetail.textContent = `Native host responding (${ver}). Fast 1-click YouTube downloads are active.`;
+    } else {
+      ytHostPill.className = 'status-pill err';
+      ytHostPill.textContent = 'Not Connected';
+      ytHostDetail.textContent = res?.error || 'Native host manifest not registered yet — follow Step 2 below.';
+    }
+  } catch (err) {
+    ytHostPill.className = 'status-pill err';
+    ytHostPill.textContent = 'Not Connected';
+    ytHostDetail.textContent = err?.message || 'Unable to reach service worker.';
+  }
+}
+
+function switchPageTab(tab) {
+  const isYt = tab === 'yt-setup';
+  panelSettings.hidden = isYt;
+  panelYtSetup.hidden = !isYt;
+  tabSettingsBtn.classList.toggle('active', !isYt);
+  tabYtSetupBtn.classList.toggle('active', isYt);
+  tabSettingsBtn.setAttribute('aria-selected', String(!isYt));
+  tabYtSetupBtn.setAttribute('aria-selected', String(isYt));
+  if (isYt) {
+    renderYtSetupForOs(currentOs);
+    checkNativeHostStatus();
+  }
+}
+
+tabSettingsBtn?.addEventListener('click', () => {
+  history.replaceState(null, '', '#settings');
+  switchPageTab('settings');
+});
+tabYtSetupBtn?.addEventListener('click', () => {
+  history.replaceState(null, '', '#yt-setup');
+  switchPageTab('yt-setup');
+});
+for (const b of osTabBtns) {
+  b.addEventListener('click', () => renderYtSetupForOs(b.dataset.os));
+}
+ytPingBtn?.addEventListener('click', checkNativeHostStatus);
+ytCopyIdBtn?.addEventListener('click', () => copyText(extId, ytCopyIdBtn));
+ytCopyBuildBtn?.addEventListener('click', () => copyText(ytBuildCmdEl.textContent, ytCopyBuildBtn));
+ytCopyRegBtn?.addEventListener('click', () => copyText(ytRegCmdEl.textContent, ytCopyRegBtn));
+ytCopyManifestBtn?.addEventListener('click', () => copyText(ytManifestJsonEl.textContent, ytCopyManifestBtn));
+
+if (location.hash === '#yt-setup') {
+  switchPageTab('yt-setup');
+} else {
+  renderYtSetupForOs(currentOs);
+}
 
 init();

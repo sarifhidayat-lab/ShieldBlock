@@ -149,7 +149,10 @@
           if (!uriMatch) continue;
           const isHigh = /GROUP-ID="234"|\/itag\/234\b/i.test(rawLine);
           const isDef = /DEFAULT=YES/i.test(rawLine);
-          audioCandidates.push({ uri: uriMatch[1], score: (isHigh ? 10 : 0) + (isDef ? 2 : 0) });
+          const isOrig = /original/i.test(rawLine) || /acont=original/i.test(rawLine);
+          const isDubOrDesc = /auto-dubbed|descriptive|acont=dubbed|acont=descriptive/i.test(rawLine);
+          const score = (isOrig ? 40 : 0) + (isDubOrDesc ? -20 : 0) + (isDef ? 10 : 0) + (isHigh ? 5 : 0);
+          audioCandidates.push({ uri: uriMatch[1], score });
         }
         if (audioCandidates.length) {
           audioCandidates.sort((a, b) => b.score - a.score);
@@ -724,9 +727,25 @@
         const progressive = Array.isArray(sd.formats) ? sd.formats : [];
 
         if (wantAudio) {
+          const rankAudioTrack = (f) => {
+            const xtags = String(f.xtags || '');
+            const acont = (xtags.match(/(?:^|:)acont=([^:]+)/) || [])[1] || '';
+            const track = f.audioTrack || null;
+            const idSuffix = track && typeof track.id === 'string' && track.id.includes('.')
+              ? track.id.split('.').pop()
+              : '';
+            const display = String(track?.displayName || '').toLowerCase();
+            const isDef = Boolean(track?.audioIsDefault);
+            if (acont === 'original' || idSuffix === '4' || display.includes('original')) return isDef ? 41 : 40;
+            if (acont === 'descriptive' || idSuffix === '2' || display.includes('descriptive')) return 5;
+            if (acont === 'dubbed-auto' || idSuffix === '10' || display.includes('auto-dubbed')) return isDef ? 11 : 10;
+            if (acont === 'dubbed' || acont === 'secondary' || idSuffix === '3') return isDef ? 20 : 15;
+            if (!track && !acont) return 30;
+            return isDef ? 35 : 20;
+          };
           const audioDirect = adaptive
             .filter((f) => f && typeof f.url === 'string' && typeof f.mimeType === 'string' && f.mimeType.startsWith('audio/'))
-            .sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
+            .sort((a, b) => (rankAudioTrack(b) - rankAudioTrack(a)) || ((b.bitrate || 0) - (a.bitrate || 0)));
           const m4a = audioDirect.find((f) => f.mimeType.includes('audio/mp4'));
           const webm = audioDirect.find((f) => f.mimeType.includes('audio/webm'));
           if (m4a) return { mode: 'range', url: m4a.url, ext: 'm4a', title, contentLength: parseInt(m4a.contentLength || '0', 10) || 0 };
@@ -879,7 +898,7 @@
         task.completed++;
         const elapsedSec = Math.max(0.1, (performance.now() - startedAt) / 1000);
         task.speedMBps = (sessionBytes / (1024 * 1024)) / elapsedSec;
-        task.progress = Math.round((task.completed / task.segments.length) * 100);
+        task.progress = Math.max(0, Math.min(100, Math.round((task.completed / Math.max(1, task.segments.length)) * 100)));
         syncTaskMeta(task, false);
       }
     };
@@ -1030,7 +1049,7 @@
           task.completed++;
           const elapsedSec = Math.max(0.1, (performance.now() - startedAt) / 1000);
           task.speedMBps = (sessionBytes / (1024 * 1024)) / elapsedSec;
-          task.progress = Math.round((task.completed / task.segments.length) * 100);
+          task.progress = Math.max(0, Math.min(100, Math.round((task.completed / Math.max(1, task.segments.length)) * 100)));
           syncTaskMeta(task, false);
         }
       };

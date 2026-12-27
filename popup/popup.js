@@ -26,6 +26,7 @@ const ruleInput = document.getElementById('rule-input');
 const addRuleBtn = document.getElementById('add-rule-btn');
 const siteRulesList = document.getElementById('site-rules-list');
 const openOptionsBtn = document.getElementById('open-options-btn');
+const openYtSetupBtn = document.getElementById('open-yt-setup-btn');
 const tabShieldBtn = document.getElementById('tab-shield');
 const tabDownloadsBtn = document.getElementById('tab-downloads');
 const panelShield = document.getElementById('panel-shield');
@@ -335,6 +336,12 @@ openOptionsBtn.addEventListener('click', () => {
   chrome.runtime.openOptionsPage();
 });
 
+if (openYtSetupBtn) {
+  openYtSetupBtn.addEventListener('click', () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL('options/options.html#yt-setup') });
+  });
+}
+
 // --- Download Manager Tab ---
 function switchTab(name) {
   const isDl = name === 'downloads';
@@ -517,7 +524,7 @@ async function refreshDownloads() {
     const tag = document.createElement('span');
     tag.className = 'dl-tag';
     tag.textContent = item.type === 'ytdlp'
-      ? 'yt-dlp 10x'
+      ? 'Rust native host 10x'
       : (item.type === 'hls' ? 'HLS 10x' : (item.type === 'record' ? 'Live Rec' : 'Direct'));
     head.append(name, tag);
 
@@ -528,14 +535,15 @@ async function refreshDownloads() {
     if (item.status === 'completed') fill.classList.add('done');
     else if (item.status === 'paused') fill.classList.add('paused');
     else if (item.status === 'error') fill.classList.add('error');
-    fill.style.width = `${Math.max(0, Math.min(100, item.progress || 0))}%`;
+    const pct = Math.max(0, Math.min(100, Math.round(Number(item.progress) || 0)));
+    fill.style.width = `${pct}%`;
     track.appendChild(fill);
 
     const metaRow = document.createElement('div');
     metaRow.className = 'dl-meta-row';
     const info = document.createElement('span');
     const speedStr = item.status === 'downloading' && item.speedMBps > 0 ? ` · ${item.speedMBps} MB/s` : '';
-    info.textContent = `${item.status} · ${item.progress || 0}%${speedStr}${item.detail ? ` (${item.detail})` : ''}`;
+    info.textContent = `${item.status} · ${pct}%${speedStr}${item.detail ? ` (${item.detail})` : ''}`;
 
     const actions = document.createElement('div');
     actions.className = 'dl-actions';
@@ -565,7 +573,7 @@ async function refreshDownloads() {
           const text = [
             `File: ${item.filename || 'video'}`,
             `Type: ${item.type || 'unknown'}`,
-            `Status: ${item.status} (${item.progress || 0}%)`,
+            `Status: ${item.status} (${pct}%)`,
             `Error: ${item.detail || 'Unknown error'}`,
             item.url ? `URL: ${item.url}` : ''
           ].filter(Boolean).join('\n');
